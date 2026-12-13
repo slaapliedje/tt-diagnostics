@@ -1,0 +1,9 @@
+build/
+tools/bin/
+__pycache__/
+*.pyc
+
+# ROM images and archives are not distributed here: put the ROMs in the
+# top directory for `make regen` (make check works from their SHA-1).
+*.bin
+*.zip

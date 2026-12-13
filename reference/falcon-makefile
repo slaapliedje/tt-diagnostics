@@ -1,0 +1,112 @@
+#
+#
+SRC = sparrow.s hflop.s rom.s video.s sysctrl.s excep.s dsp.s scsi.s e_exp.s analog.s color.s fonts.s joy.s scroll.s keybd.s sdma.s rtc.s endcart.s
+OBJ = sparrow.o rtc.o joy.o scroll.o sdma.o video.o keybd.o rom.o dsp.o hflop.o sysctrl.o excep.o color.o scsi.o e_exp.o analog.o fonts.o endcart.o
+#sparrow.s includes most pther files required for build, all other entries are source
+#files that have commented out in other files, probably for testing purposes
+#obj section determines order things are lnked in all dependencies
+#need to be filled.. check section at bottom for individual dependencies
+
+BUILD_DIR = build
+
+LINKER = rln
+AS = rmac
+ASFLAGS = -u -l -v -m68030 -m68882 -fb +o0 +o1 +o2 
+# for rmac building atari falcon diag -fa ans -fb yield same results
+# -fa invoke alycon object format (implied when -ps is enabled)
+# -fb BSD/COFF also for Jaguar
+# -fe elf object output
+# -g Generate source level debug info. Requires BSD COFF (-fb) object file format
+# -mcpu 68030 once I remove ataris macros for 68030 ocodes, 68030 also tuns on 68882mm
+
+#adds implicit rule that all .obj depend on  a .s of the same name
+%.o : %.s
+	$(AS) $(ASFLAGS) -o $@ $*.s
+	
+.PHONY: all clean prepare build_all
+
+# Default target: prepare build dir, clean artifacts, and execute build
+all : prepare clean build_all
+
+# Create build directory and copy all .s and .gbl files into it (Windows CMD)
+prepare :
+	@if not exist "$(BUILD_DIR)" mkdir "$(BUILD_DIR)"
+	-@copy /Y *.s "$(BUILD_DIR)\" >nul 2>nul
+	-@copy /Y *.gbl "$(BUILD_DIR)\" >nul 2>nul
+	@powershell -ExecutionPolicy Bypass -File gen_vars.ps1 -VarFile var.s -DefsFile defs.s -OutFile "$(BUILD_DIR)\var.s"
+#lastlline is for scriped equ generation
+
+# Delete .o, .out, .prn, .map (and intermediate build files) in root and build dir
+clean :
+	-@del /Q *.o *.prn *.map *.abs *.sym *.dif 2>nul
+	-@del /Q "$(BUILD_DIR)\*.o" "$(BUILD_DIR)\*.out" "$(BUILD_DIR)\*.prn" "$(BUILD_DIR)\*.map" "$(BUILD_DIR)\*.abs" "$(BUILD_DIR)\*.sym" "$(BUILD_DIR)\*.dif" 2>nul
+
+# Execute the actual build inside the build directory
+build_all :
+	$(MAKE) -f ..\Makefile -C $(BUILD_DIR) sp.out
+
+#
+#destination : prerequisites
+#recipe
+#how to read this
+#sparrout.out depends on sparrow.abs.  sparrow.abs depends on all the object files
+#same for spburn1.abs
+#then sparrow.dif depends on sparrow.out and spburn1.out
+#finally sp.out depends on sp.abs and sp.abs depends on sparrow.dif
+#
+sparrow.out : sparrow.abs
+	glue -b fa0000 -o sparrow.out sparrow.abs
+#	db -isparrow.db
+#sparrow.sym : $(OBJ)
+#	$(LINKER) -rw -s -l -m -w -a 00FA0000 x 0 -o sparrow.sym $(OBJ)
+#
+sparrow.abs : $(OBJ)
+	..\$(LINKER) -rw -w -u -a 00FA0000 x 0 -m -o sparrow.abs $(OBJ) > sparrow.map
+
+#	$(LINKER) -w -u -a 00FA0000 x 0 -l -m -o sparrow.abs $(OBJ)
+# single -u list unresolved symbols
+# must use -s and -l list symbols when -a is used
+# -a creates .abs -p (partial)  is.o .prg for normal link
+#-m map file
+# file types c:commo g:global e:external l:local 
+#f:file a:archive q: eQuated r:Register
+# x ?? contigouous with previous segment
+# 0 address of bss segment (start of ram?) oe another ram address
+spburn1.out : spburn1.abs
+	glue -b E0000 -o spburn1.out spburn1.abs 
+#	db -ispburn1.db	
+spburn1.abs : $(OBJ)
+	$(LINKER) -rw -w -u -a 000E0000 x 0 -o spburn1.abs $(OBJ)
+
+sparrow.dif: sparrow.out spburn1.out
+	makebitm sparrow.out spburn1.out sparrow.dif
+#1st 2 are inputs 3rd is output
+
+sp.out: sp.abs
+# sp.out is the cart file
+	glue -b fa0000 -o sp.out sp.abs
+#	db -isp.db
+sp.abs: sparrow.abs sparrow.dif
+	$(LINKER) -rw -w -a 00FA0000 x 0 -o sp.abs $(OBJ) -i sparrow.dif bitmap
+# -i include file as is in data segment followed by symbol name
+
+
+sparrow.o : sparrow.s var.s hardware.s defs.s macros.s init.s init2.s nvram.s menu.s rtc.s midi.s wait.s console.s ram.s audio.s timer.s hires.s blt.s wr.s rwh_at.s scrn16.s system.s scc.s help1.s e_data.s version.s var.gbl
+fonts.o : fonts.s
+sysctrl.o : sysctrl.s var.s hardware.s defs.s macros.s nvram.s
+dsp.o : dsp.s var.s hardware.s defs.s macros.s nvram.s scrn16.gbl 
+e_exp.o : e_exp.s hardware.s defs.s nvram.s e_data.s e_var.s
+analog.o : analog.s
+#palette.o : palette.s
+video.o : video.s var.s hardware.s defs.s macros.s nvram.s
+scsi.o: scsi.s var.s hardware.s defs.s nvram.s
+excep.o: excep.s var.s hardware.s defs.s nvram.s
+rom.o: rom.s var.s hardware.s defs.s nvram.s
+color.o: color.s var.s hardware.s defs.s nvram.s
+joy.o: joy.s var.s hardware.s defs.s nvram.s gentst.s macros.s
+scroll.o: scroll.s var.s hardware.s defs.s nvram.s
+keybd.o: keybd.s var.s hardware.s defs.s nvram.s
+hflop.o: hflop.s var.s hardware.s defs.s nvram.s
+sdma.o: sdma.s var.s hardware.s defs.s nvram.s
+rtc.o: rtc.s var.s hardware.s defs.s nvram.s
+endcart.o : endcart.s

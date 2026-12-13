@@ -1,0 +1,206 @@
+$0200  l    x3   excep
+$0204  l    x9   dma init menu ram scsi
+$0205  b    x1   timer
+$0208  l    x6   init menu ram scsi
+$020c  bw   x21  excep rtc serial timer
+$020e  bw   x15  excep init timer
+$0210  w    x2   console
+$0212  w    x4   console ram
+$0214  w    x4   console ram
+$0216  l    x8   menu
+$021a  l    x5   console hflop menu
+$021d  b    x1   hflop
+$021e  l    x9   hires menu ram scc
+$0222  l    x3   menu
+$0226  l    x4   menu
+$022a  l    x3   menu
+$022e  l    x3   menu
+$0232  w    x6   init menu serial
+$0234  w    x3   keybd
+$0236  w    x3   keybd
+$0238  b    x3   init vme
+$023a  blw  x7   excep joy keybd
+$023b  b    x4   joy keybd
+$023c  b    x3   init timer
+$023d  l    x6   menu wr
+$025d  l    x1   menu
+$026d  l    x4   hflop menu
+$027d  b    x3   menu
+$027e  bl   x21  hflop menu
+$027f  b    x16  hflop menu
+$0280  b    x4   hflop
+$0281  b    x5   keybd menu
+$0282  l    x1   excep
+$0288  b    x3   excep wr
+$0289  b    x4   menu
+$028a  b    x10  excep keybd timer
+$028b  b    x18  hflop midi serial timer
+$028c  b    x3   excep serial
+$028d  b    x5   excep serial
+$028e  b    x4   excep serial
+$028f  b    x3   excep serial
+$0290  b    x8   excep keybd menu wr
+$0291  b    x4   hflop menu
+$0294  l    x1   init
+$0298  b    x1   init
+$0299  b    x40  audio color console hflop hires init keybd menu ram serial
+$029a  b    x3   keybd
+$029c  w    x4   timer
+$029e  bw   x23  color excep hires ram timer
+$02a0  b    x6   color excep
+$02a1  b    x5   hflop
+$02a2  bw   x24  hflop keybd
+$02a3  b    x2   hflop
+$02a4  w    x10  console hflop keybd menu
+$02a6  l    x7   console
+$02aa  w    x7   console
+$02ac  w    x1   console
+$02ae  w    x1   console
+$02b0  w    x4   console
+$02b2  w    x4   console
+$02b4  w    x8   console
+$02b6  bw   x8   console
+$02b8  w    x11  console
+$02ba  l    x2   console
+$02be  w    x2   console
+$02c0  w    x2   console
+$02c2  w    x2   console
+$02c4  w    x2   console
+$02c6  w    x2   console
+$02c8  w    x3   console
+$02ca  w    x14  console keybd ram
+$02cc  w    x16  console keybd menu ram
+$02ce  l    x7   console
+$02d2  bl   x30  console keybd
+$02d3  b    x1   console
+$02d4  w    x3   console
+$02d6  l    x2   console
+$0300  l    x2   vme
+$046c  w    x2   keybd menu
+$046e  w    x2   keybd menu
+$0484  l    x4   excep init keybd
+$0488  l    x3   init keybd
+$0494  l    x2   excep init
+$0498  l    x1   excep
+$049c  b    x8   excep init keybd
+$049d  b    x7   excep init
+$049e  b    x7   excep init keybd
+$049f  b    x5   excep keybd
+$04a6  blw  x68  dma hflop joy ram rom rtc scc serial timer vme
+$04a7  b    x32  hflop joy ram rom scc serial
+$04a8  b    x20  joy midi scc
+$04a9  b    x10  joy scc
+$04aa  b    x3   scc
+$04ab  b    x3   scc
+$04ac  b    x2   scc
+$04ad  b    x2   scc
+$04ae  b    x2   scc
+$04af  b    x2   scc
+$04b0  b    x2   scc
+$04b1  b    x2   scc
+$04b2  b    x4   scc
+$04b3  b    x1   scc
+$04b4  b    x1   scc
+$04b5  b    x3   scc
+$04b6  b    x3   scc
+$04ba  lw   x4   color hires
+$04da  b    x3   hires
+$04dc  l    x4   color ram
+$04e0  b    x2   color
+$04e1  b    x2   color
+$04e2  w    x1   color
+$04e4  w    x5   color
+$04e6  w    x1   color
+$04e8  l    x2   color
+$04e9  b    x1   color
+$04ea  b    x1   color
+$04eb  b    x1   color
+$04ec  b    x2   color
+$04ee  l    x4   wr
+$04f2  l    x8   wr
+$04f6  w    x5   ram vme
+$04f8  bw   x4   ram vme
+$0518  l    x11  timer
+$051c  l    x3   timer
+$0520  w    x7   dma
+$0522  l    x5   dma
+$0523  b    x1   dma
+$0524  b    x1   dma
+$0525  b    x1   dma
+$0526  b    x6   dma
+$0527  b    x4   dma
+$0530  l    x2   color
+$0534  l    x2   color
+$054c  w    x18  audio
+$054e  w    x5   audio
+$06ae  b    x4   rtc
+$06af  b    x9   rtc
+$06b0  bw   x4   rtc
+$06b6  b    x3   rtc
+$06b7  b    x3   rtc
+$06b8  b    x3   rtc
+$06b9  l    x2   rtc
+$0702  w    x4   hflop
+$0704  w    x6   hflop
+$0706  w    x28  hflop
+$0708  bw   x34  hflop
+$0709  b    x5   hflop
+$070a  w    x8   hflop
+$070b  b    x1   hflop
+$070c  w    x9   hflop
+$070e  w    x33  hflop
+$0710  l    x9   hflop
+$0714  w    x9   hflop
+$0716  w    x3   hflop
+$072c  w    x4   hflop
+$072e  w    x4   hflop
+$0730  l    x5   hflop
+$07d0  w    x4   hflop
+$07d2  w    x4   hflop
+$07d4  w    x3   hflop
+$07d6  b    x7   hflop
+$07da  w    x2   hflop
+$07dc  w    x3   hflop
+$07de  w    x5   hflop
+$07df  b    x1   hflop
+$07e0  w    x10  hflop
+$07e2  w    x2   hflop
+$07e3  b    x1   hflop
+$07e4  w    x9   hflop
+$07e6  l    x12  hflop
+$07e7  b    x4   hflop
+$07e8  b    x4   hflop
+$07e9  b    x4   hflop
+$07ea  l    x3   hflop
+$07ee  w    x2   hflop
+$07f0  w    x1   hflop
+$07f2  bw   x2   hflop
+$07f3  b    x1   hflop
+$07f4  bl   x3   dma hflop
+$07f5  b    x2   dma hflop
+$07f6  b    x2   dma hflop
+$07f7  b    x2   dma hflop
+$07f8  w    x5   hflop
+$07fa  w    x20  hflop
+$0820  l    x3   hflop
+$0824  l    x2   hflop
+$0828  l    x20  scsi
+$082c  l    x15  scsi
+$0830  l    x1   vme
+$0850  w    x2   vme
+$0852  b    x2   vme
+$0854  l    x2   vme
+$0858  l    x4   vme
+$085c  l    x1   vme
+$0860  l    x1   vme
+$0864  l    x1   vme
+$0868  l    x1   vme
+$086c  l    x1   vme
+$0870  l    x1   vme
+$0874  l    x1   vme
+$0878  l    x4   scc
+$0a88  l    x3   scc
+$0c88  l    x5   scc
+$0c8c  l    x4   scc
+$2000  l    x4   hflop timer
+$4000  l    x3   hflop

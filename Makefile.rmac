@@ -1,0 +1,46 @@
+# Makefile.rmac : build the TT diagnostic cartridge with rmac + rln
+#
+#   make -f Makefile.rmac          -> ttdiag15.bin (Rev 1.5) and ttdiag16.bin (Rev 1.6)
+#
+# UNTESTED: rmac/rln were not available where this tree was produced (it was
+# verified with vasm/vlink via Makefile, which builds both ways: one object
+# per module, and the single unit below).  The single unit (src/ttdiag.s) is
+# used here so that rln's section alignment cannot shift module data: two
+# modules' data start on odd addresses ($FAC189 color, $FAD033 hires), which
+# a per-module link with word or phrase alignment would break.
+#
+# Byte-exact output needs every rmac optimisation OFF (the original was built
+# by MADMAC without them: e.g. "adda.l #2,a0" must not become "addq").  Do
+# not add +o flags.  Check your rmac's option to disable its default
+# optimisations (~oall in rmac 2.x) if the result differs.
+
+RMAC    ?= rmac
+RLN     ?= rln
+PYTHON  ?= python3
+RFLAGS  := -fb -m68030 -isrc ~oall
+ROM15   := TT Diagnostic v1.5.bin
+ROM16   := TT Diagnostic v1.6.bin
+SRCS    := $(wildcard src/*.s)
+
+all: ttdiag15.bin ttdiag16.bin
+
+ttdiag15.o: $(SRCS)
+	$(RMAC) $(RFLAGS) -DSINGLE=1 -DBCH2016=0 -o $@ src/ttdiag.s
+ttdiag16.o: $(SRCS)
+	$(RMAC) $(RFLAGS) -DSINGLE=1 -DBCH2016=1 -o $@ src/ttdiag.s
+
+# text at $FA0000, data at $FAB000, bss contiguous
+ttdiag%.abs: ttdiag%.o
+	$(RLN) -w -a fa0000 fab000 x -o $@ $<
+
+ttdiag%.bin: ttdiag%.abs
+	$(PYTHON) tools/abs2rom.py $< $@
+
+check: all
+	cmp "$(ROM15)" ttdiag15.bin && echo "Rev 1.5: IDENTICAL"
+	cmp "$(ROM16)" ttdiag16.bin && echo "Rev 1.6: IDENTICAL"
+
+clean:
+	rm -f ttdiag1[56].o ttdiag1[56].abs ttdiag1[56].bin
+
+.PHONY: all check clean
