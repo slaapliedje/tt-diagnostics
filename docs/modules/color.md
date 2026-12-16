@@ -68,7 +68,7 @@ None. `nocolor` ('No color--Monochrome monitor') is never printed, and there is 
 
 ## 7. Differences from Falcon COLOR.S
 
-- The Falcon drew and displayed the bars at $20000. The TT **draws them at $30000 but points the shifter at $020000** (`colbars` $FA2508 vs $FA2372), so screen 1 shows whatever is at $20000. This looks like a bug.
+- The Falcon drew and displayed the bars at $20000. The TT **draws them at $30000 but points the shifter at $020000** (`colbars` $FA2508 vs $FA2372). The mismatch has no visible effect: the timer B handler writes the same colour into all 16 palette registers on each band, so the bitmap never shows (see docs/bughunt/system.md).
 - TT shows only coltb0 (R, G, B, white); coltb1 (C, M, Y, white) is unused. The linear-order copies `coltb0l`/`coltb1l` ($FA2726) are unused too.
 - TT-only additions: CACR handling, the RAM copy of the handler, cycling the TT palette bank per VBL, and screens 2 (smear) and 3 (256 colours).
 - No `scroll` test afterwards.

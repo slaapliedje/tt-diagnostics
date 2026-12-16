@@ -9,6 +9,10 @@ source v1.12 (`reference/`). It **rebuilds both cartridge ROMs byte-for-byte**:
 | `BCH2016=0` | `TT Diagnostic v1.5.bin` | Atari, "TT Field Service Diagnostic Rev. 1.5", OCT 18, 1991, the last Atari release |
 | `BCH2016=1` | `TT Diagnostic v1.6.bin` | Rev 1.5 plus a 2016 binary patch by Black Cat Hardware: TT-RAM sizing beyond 16 MB and 3-digit "MBytes" display |
 
+**Read [Bug hunting in Atari's TT diagnostic cartridge](docs/BUG-HUNT.md)**,
+a full review of the code: 122 findings, from crashes to tests that pass on
+broken hardware.
+
 Rev 1.4 (MAY 24, 1991) is a different build, with most of the code moved,
 and this tree does not cover it.
 
@@ -27,7 +31,9 @@ src/            the source: one file per module, as in Atari's tree
   <module>.s      .text + .data for each module           [generated]
   ttdiag.ld       vlink script: text $FA0000, data $FAB000
 docs/HARDWARE-REQUIREMENTS.md   what a TT must do for the cartridge to pass
-docs/KNOWN-ISSUES.md            bugs and weak spots: a to-do list for a new version
+docs/BUG-HUNT.md                bug-hunt article: 122 findings, the ten that matter
+docs/bughunt/                   the full findings, with code and fixes
+docs/KNOWN-ISSUES.md            pointer to the above, plus design limits
 docs/modules/   per-module behaviour write-ups (hardware access tables,
                 pass/fail criteria, timing windows, bus-error expectations)
 tools/          generator and helpers
@@ -110,7 +116,7 @@ conflicts with what the code does, the docs say so.
 - Low-RAM variables are named in `var.s`.
 - Names and comments are reconstructions. Where a Falcon routine matched,
   the label is Atari's; elsewhere it is descriptive.
-- Bugs found in Atari's original code are listed in the module docs (e.g.
+- Bugs found in Atari's original code are in docs/BUG-HUNT.md and the module docs (e.g.
   the SCSI status path leaves a word on the stack, and the RTC handler reads
   register B instead of C). They are reproduced faithfully: the source must
   rebuild the ROM.
@@ -158,8 +164,8 @@ Falcon diagnostic has been. Suggested way to start:
      the cart port first).
    - Keep assembling with `-no-opt` until a change needs otherwise: some
      timing loops are calibrated to the exact instructions.
-5. **Fix things.** Start with `docs/KNOWN-ISSUES.md` (crashes, hangs and
-   wrong results, with addresses) and the "Differences/Unresolved" sections
+5. **Fix things.** Start with `docs/BUG-HUNT.md` (crashes, hangs and false
+   passes, with addresses, code and suggested fixes) and the "Differences/Unresolved" sections
    of `docs/modules/*.md`. The biggest single improvement for today's TTs
    (accelerators, clones, FPGA re-implementations) would be replacing the
    CPU-speed loops with MFP-timer-based time-outs; see
