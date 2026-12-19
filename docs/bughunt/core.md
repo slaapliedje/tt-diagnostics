@@ -505,8 +505,8 @@ Fix: limit input to 5 digits, or build d2 as `d2*10 + digit` with
 - Module / address: console, $FA4AE0-$FA4AFA (bckup)
 - Kind: wrong display, plus a write far outside the screen
 - Status: NEW. The first version of this report filed it as cosmetic and
-  said no caller could reach it. That was wrong: a reader on Discord
-  pointed out the (0,0) case, and it is reachable from the floppy menu.
+  said no caller could reach it. That was wrong: jradomski pointed out the
+  (0,0) case on Discord, and it is reachable from the floppy menu.
   Reproduced in Hatari (TT, Rev 1.6).
 - Known-issues entry: new
 - Falcon: also in Falcon (SCRN16.S `bckup`, same code)
@@ -545,7 +545,8 @@ reaches column 0 only when the typed line has wrapped. The menu prompt
 leaves the cursor at column 34, and input is capped at 31-32 characters,
 so the menu can't wrap. The floppy track prompt can: F, RETURN, 2, A
 prints `Enter track number (if none entered, default=40): ` at column 0,
-51 characters, so the 30th typed character wraps to the next row. Then:
+50 characters, so 30 typed characters fill the row and the cursor wraps to
+the next one. Then:
 
 - each backspace after the wrap blanks column 0 one row higher: the "E" of
   "Enter", the "D" of "Disk A or B?", the "R" of "Read analog alignment
@@ -559,9 +560,20 @@ TT the address is in the TT RAM range, 64 MB in, so the write probably bus
 errors on a TT with less TT RAM than that and silently changes TT RAM on
 one with more (SUSPECTED; not tried on hardware).
 
-Fix: `move.w v_cel_mx.w,d0`, and leave the cursor alone at (0,0). In
-`ascii_out`'s BS path, skip the blank-and-back-up when `bckup` didn't move
-the cursor.
+Fix (jradomski's): stop at the top row, and read the width as a word.
+
+```asm
+bckup1:	subq.w	#1,d1		;prev. line
+	bmi.s	bckup3		;already at top-left (0,0)? do nothing
+	move.w	v_cel_mx,d0	;last col. of prev. line
+bckup2:	bsr	move_cursor
+bckup3:	rts
+```
+
+Tried in Hatari: backspace now follows a wrapped entry back across the
+line break and stops at the end of the prompt. With the column right, the
+buffer-empty check stops the cursor before it can reach (0,0), so the
+`bmi` is a safety net.
 
 ### Power-up data test never writes $FFFF
 - Module / address: init, $FA0068-$FA0084 (tstdat/tstd0) and $FA0538 (fdsp)
@@ -584,8 +596,20 @@ both ways).
 	bra.s	tstd0				; FA0084
 ```
 
-Fix: remove the d6/all-ones logic, or write 0 then $FFFF, each followed by
-`bra tstdl`.
+Fix (jradomski's): invert the one branch. The 0 pass then falls through to
+the all-ones write, and the all-ones pass branches on to the walking tests.
+This also removes the endless loop.
+
+```asm
+	tst.w	d0
+	bne.s	tstdl		; was beq.s: $FFFF written too, go on
+	moveq	#-1,d0		; 0 written: now all ones
+	bra.s	tstd0
+```
+
+The first version of this report suggested rewriting the logic. One
+instruction is enough. Tried in Hatari: the cartridge powers up to the menu
+as before.
 
 ### Unused console/excep/init code (design-limits list)
 - Module / address: console bckspcs $FA46B8, dspln0 $FA46F0, dspreg $FA47CE, dspwrds $FA47F2 (and dspbyts $FA481C, reached only from dspwrds), p_sc_dwn $FA4CCC, escv $FA4E08, escw $FA4E10; excep hblank $FA1136, timerav $FA155E; init ptadd_crlf $FA050E, NOPs $FA0172

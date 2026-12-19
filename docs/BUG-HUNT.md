@@ -308,10 +308,16 @@ And some false fails on good hardware:
   SCSI DMA wait). See [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md)
   §6.
 
-## Found after publication: backspace past the top of the screen
+## Found after publication
 
-A reader on Discord found one this review had wrong. The report had the
-console's `bckup` routine down as cosmetic and unreachable. It isn't.
+jradomski read the source after this article came out and sent two
+corrections. Both of the fixes below are his. Both were tried in Hatari on
+a patched Rev 1.6 build.
+
+### Backspace past the top of the screen
+
+This review had the console's `bckup` routine down as cosmetic and
+unreachable. It isn't.
 
 `bckup` moves the cursor one cell left. At column 0 it moves up a row,
 but it reads the last-column number with `move.b` from a word variable,
@@ -320,7 +326,7 @@ the row becomes -1, and the cursor address lands about 80 MB past the
 screen ($0500FB00).
 
 You can reach it at the floppy track prompt: F, RETURN, 2, A. The prompt is
-51 characters wide, so type 30 or more characters to wrap the line, then
+50 characters wide, so type 30 or more characters to wrap the line, then
 hold backspace. Each backspace blanks column 0 one row higher ("Enter",
 "Disk A or B?", "Read analog...") until the cursor goes off the top and
 the blanks are written into TT RAM space. In Hatari the cartridge keeps
@@ -328,8 +334,33 @@ running with the cursor on row $FFFF. On a real TT the write probably bus
 errors, or with more than 64 MB of TT RAM silently changes memory (not
 tried on hardware). The Falcon diagnostic has the same code.
 
-The fix is two lines: read `v_cel_mx` as a word, and do nothing at (0,0).
-Details: [core report](bughunt/core.md#backspace-at-column-0-goes-up-a-row-to-column-0-and-at-00-to-row--1).
+```asm
+bckup1:	subq.w	#1,d1		;prev. line
+	bmi.s	bckup3		;already at top-left (0,0)? do nothing
+	move.w	v_cel_mx,d0	;last col. of prev. line
+bckup2:	bsr	move_cursor
+bckup3:	rts
+```
+
+With this fix, backspace follows a wrapped entry back across the line
+break and stops at the end of the prompt.
+
+### The power-up data test's all-ones write
+
+At power-up the cartridge tests the data lines at address 8: it writes 0,
+should then write $FFFF, then walks a 1 and a 0 across the word. A wrong
+branch means $FFFF is never written. The review found this but suggested
+rewriting the logic. Changing one branch is enough:
+
+```asm
+	tst.w	d0
+	bne.s	tstdl		; was beq.s
+	moveq	#-1,d0		; 0 written: now all ones
+	bra.s	tstd0
+```
+
+Details: [core report](bughunt/core.md#backspace-at-column-0-goes-up-a-row-to-column-0-and-at-00-to-row--1),
+[data test](bughunt/core.md#power-up-data-test-never-writes-ffff).
 
 ## What Atari fixed for the Falcon, and what it didn't
 
