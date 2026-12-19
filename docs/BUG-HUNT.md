@@ -49,8 +49,8 @@ Nothing here was run on real hardware: this is a code review, and the
 | hang | 21 | waits forever; only a reset gets out |
 | false pass | 20 | broken hardware reported as "Pass" |
 | false fail | 8 | good hardware reported as "Fail" |
-| wrong display | 29 | the right verdict, but a wrong or missing message, address or value |
-| cosmetic | 27 | harmless oddities |
+| wrong display | 30 | the right verdict, but a wrong or missing message, address or value |
+| cosmetic | 26 | harmless oddities |
 | dead code | 7 | unreachable code or text, often an unfinished feature |
 
 | Status | Count |
@@ -307,6 +307,29 @@ And some false fails on good hardware:
   them on good hardware (VME interrupt tail, RS232 interrupt transfer,
   SCSI DMA wait). See [HARDWARE-REQUIREMENTS.md](HARDWARE-REQUIREMENTS.md)
   §6.
+
+## Found after publication: backspace past the top of the screen
+
+A reader on Discord found one this review had wrong. The report had the
+console's `bckup` routine down as cosmetic and unreachable. It isn't.
+
+`bckup` moves the cursor one cell left. At column 0 it moves up a row,
+but it reads the last-column number with `move.b` from a word variable,
+gets 0, and lands on column 0 instead of 79. At (0,0) nothing stops it:
+the row becomes -1, and the cursor address lands about 80 MB past the
+screen ($0500FB00).
+
+You can reach it at the floppy track prompt: F, RETURN, 2, A. The prompt is
+51 characters wide, so type 30 or more characters to wrap the line, then
+hold backspace. Each backspace blanks column 0 one row higher ("Enter",
+"Disk A or B?", "Read analog...") until the cursor goes off the top and
+the blanks are written into TT RAM space. In Hatari the cartridge keeps
+running with the cursor on row $FFFF. On a real TT the write probably bus
+errors, or with more than 64 MB of TT RAM silently changes memory (not
+tried on hardware). The Falcon diagnostic has the same code.
+
+The fix is two lines: read `v_cel_mx` as a word, and do nothing at (0,0).
+Details: [core report](bughunt/core.md#backspace-at-column-0-goes-up-a-row-to-column-0-and-at-00-to-row--1).
 
 ## What Atari fixed for the Falcon, and what it didn't
 

@@ -501,27 +501,67 @@ only its low word ($86A0 = 34464). "R100000" therefore runs 34464 cycles and
 Fix: limit input to 5 digits, or build d2 as `d2*10 + digit` with
 `mulu.l`/shift-add.
 
-### bckup (backspace at column 0) goes to column 0, not the last column
-- Module / address: console, $FA4AF2 (bckup1)
-- Kind: cosmetic (latent)
-- Status: NEW
+### Backspace at column 0 goes up a row to column 0, and at (0,0) to row -1
+- Module / address: console, $FA4AE0-$FA4AFA (bckup)
+- Kind: wrong display, plus a write far outside the screen
+- Status: NEW. The first version of this report filed it as cosmetic and
+  said no caller could reach it. That was wrong: a reader on Discord
+  pointed out the (0,0) case, and it is reachable from the floppy menu.
+  Reproduced in Hatari (TT, Rev 1.6).
 - Known-issues entry: new
-- Falcon: also in Falcon (SCRN16.S bckup1 `move.b v_cel_mx,d0`)
+- Falcon: also in Falcon (SCRN16.S `bckup`, same code)
 
-`v_cel_mx` is a word ($004F at $2B6). `move.b` reads its high byte (0), so a
-backspace at column 0 moves to column 0 of the line above instead of column
-79. At (0,0) the row becomes -1, and the cursor address computed from it lies
-about 80 MB above the screen. In this ROM the only callers (getbuf/getcmd)
-never reach column 0 (the prompt leaves at least 1 column and input is capped
-at 31 characters), so this does not trigger.
+`bckup` moves the cursor one cell left. At column 0 it goes to the end of
+the row above, with two mistakes:
 
 ```asm
+bckup:
+	move.w	v_cur_cx.w,d0			; FA4AE0
+	move.w	v_cur_cy.w,d1			; FA4AE4
+	tst.w	d0				; FA4AE8
+	beq.s	bckup1				; FA4AEA
+	subq.w	#1,d0				; FA4AEC
+	bra.s	bckup2				; FA4AEE
 bckup1:
-	subq.w	#1,d1				; FA4AF0
-	move.b	v_cel_mx.w,d0			; FA4AF2  high byte = 0
+	subq.w	#1,d1				; FA4AF0  no check for row 0
+	move.b	v_cel_mx.w,d0			; FA4AF2  high byte of a word = 0
+bckup2:
+	bsr.w	move_cursor			; FA4AF6
 ```
 
-Fix: `move.w v_cel_mx.w,d0`, and do nothing at row 0.
+1. `v_cel_mx` is a word ($004F at $2B6), and `move.b` reads its high byte,
+   which is 0. So the cursor goes to column 0 of the row above, not column
+   79.
+2. At (0,0) nothing stops it: the row becomes -1 ($FFFF). `cell_addr`
+   multiplies that unsigned, so the cursor address lands 65535 rows below
+   the screen base: $0500FB00 with the screen at $010000.
+
+BS in `ascii_out` is `bckup`, print a space, `bckup`, so every backspace at
+column 0 also blanks the first cell of the row above.
+
+**How to reach it.** Only `getbuf` (menu, floppy) and `getcmd` (E) echo
+backspaces, and both refuse one when the buffer is empty, so the cursor
+reaches column 0 only when the typed line has wrapped. The menu prompt
+leaves the cursor at column 34, and input is capped at 31-32 characters,
+so the menu can't wrap. The floppy track prompt can: F, RETURN, 2, A
+prints `Enter track number (if none entered, default=40): ` at column 0,
+51 characters, so the 30th typed character wraps to the next row. Then:
+
+- each backspace after the wrap blanks column 0 one row higher: the "E" of
+  "Enter", the "D" of "Disk A or B?", the "R" of "Read analog alignment
+  disk";
+- the next one moves the cursor to row -1 and writes a blank cell at
+  $0500FB00, and each further one about 1280 bytes lower in memory.
+
+In Hatari (TT, ST RAM 10 MB, no TT RAM) the cartridge keeps running: after
+those backspaces, `v_cur_cy` = $FFFF and `v_cur_ad` = $0500FB00. On a real
+TT the address is in the TT RAM range, 64 MB in, so the write probably bus
+errors on a TT with less TT RAM than that and silently changes TT RAM on
+one with more (SUSPECTED; not tried on hardware).
+
+Fix: `move.w v_cel_mx.w,d0`, and leave the cursor alone at (0,0). In
+`ascii_out`'s BS path, skip the blank-and-back-up when `bckup` didn't move
+the cursor.
 
 ### Power-up data test never writes $FFFF
 - Module / address: init, $FA0068-$FA0084 (tstdat/tstd0) and $FA0538 (fdsp)
@@ -608,6 +648,6 @@ Fix: remove them when the layout is allowed to change.
 | 17 | TT RAM sizing: no alias check | init $FA02C6 / bch2016 $FA82F4 | false-pass | CONFIRMED |
 | 18 | loopback probe sends d1 | menu $FA0898 | cosmetic | CONFIRMED |
 | 19 | cycle count >= 100000 mis-parsed | menu $FA0EA0 | wrong-display | NEW |
-| 20 | bckup reads high byte of v_cel_mx | console $FA4AF2 | cosmetic (latent) | NEW |
+| 20 | BS at column 0: column 0 of the row above; at (0,0) row -1 | console $FA4AE0 | wrong-display (reachable) | NEW |
 | 21 | all-ones data pattern never written | init $FA0082 | dead-code | NEW |
 | 22 | unused routines (+ dspbyts) | console/excep/init | dead-code | CONFIRMED |
